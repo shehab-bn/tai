@@ -1,0 +1,13 @@
+[Unit]
+Description=TosAI fetch worker fixture with outbound networking disabled
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=exec
+EnvironmentFile=/etc/tosai-prod/container.conf
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/bin/docker run --rm -i --pull=never --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --memory=96m --memory-swap=96m --cpus=0.25 --pids-limit=32 --user=65534:65534 --entrypoint=/app/.venv/bin/python ${TOSAI_API_IMAGE} -I -m tosai.orchestrator.web_fetch_service
+RuntimeMaxSec=15

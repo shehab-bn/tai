@@ -1,0 +1,10 @@
+[Unit]
+Description=TosAI isolated fetch worker test socket
+
+[Socket]
+ListenStream=/run/tosai-prod/web-fetch.sock
+Accept=yes
+MaxConnections=2
+SocketMode=0660
+SocketUser=tosai
+SocketGroup=tosai

@@ -1,0 +1,36 @@
+[Unit]
+Description=TosAI Cloud API
+After=network.target
+
+[Service]
+User=tosai-api
+Group=tosai-api
+WorkingDirectory=/opt/tosai/current
+EnvironmentFile=/etc/tosai/cloud.conf
+UnsetEnvironment=SSH_AUTH_SOCK
+StateDirectory=tosai
+StateDirectoryMode=0700
+ExecStart=/usr/bin/env TOSAI_MODE=cloud TOSAI_DATA_DIR=/var/lib/tosai TOSAI_SECURE_COOKIE=1 FORWARDED_ALLOW_IPS=127.0.0.1 /opt/tosai/current/.venv/bin/tosai serve --host 127.0.0.1 --port 8090
+Restart=on-failure
+TimeoutStopSec=8
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+# Public provider API addresses remain reachable. DNS stubs on loopback work.
+IPAddressDeny=10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10 ::ffff:0:0/96
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

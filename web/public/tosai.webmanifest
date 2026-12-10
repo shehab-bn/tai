@@ -1,0 +1,11 @@
+{
+  "name": "TosAI",
+  "short_name": "TosAI",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#151b2b",
+  "background_color": "#151b2b",
+  "icons": [{"src": "/tosai-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}

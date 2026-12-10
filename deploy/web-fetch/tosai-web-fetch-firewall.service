@@ -1,0 +1,10 @@
+[Unit]
+Description=TosAI dedicated fetch host egress firewall
+DefaultDependencies=no
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/tosai/web-fetch.nft
+RemainAfterExit=yes

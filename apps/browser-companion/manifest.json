@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "TosAI browser companion",
+  "version": "0.1.0",
+  "description": "Local review prototype with a visible tab control and Stop.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {"default_popup": "popup.html"},
+  "background": {"service_worker": "worker.mjs", "type": "module"},
+  "commands": {"stop-tosai": {"suggested_key": {"default": "Alt+Shift+X"}, "description": "Stop TosAI tab control"}}
+}

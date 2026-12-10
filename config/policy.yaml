@@ -1,0 +1,108 @@
+# TosAI security policy. Edit with care: this file decides what the agent
+# may do without asking a human.
+
+roles:
+  viewer:   { max_risk: read }         # diagnostics only
+  operator: { max_risk: change }       # changes with per-action approval
+  admin:    { max_risk: destructive }  # destructive with per-action approval
+
+# Commands that run with NO approval. Prefix match on argv; any shell
+# metacharacter (; | & ` $ > < \) makes the command a "change" regardless.
+read_allowlist:
+  - uptime
+  - uname
+  - hostname
+  - whoami
+  - id
+  - date
+  - df
+  - du
+  - free
+  - lsblk
+  - ip addr
+  - ip route
+  - ip -br
+  - ss
+  - ps
+  - top -bn1
+  - w
+  - last
+  - cat /proc/loadavg
+  - cat /proc/meminfo
+  - cat /etc/os-release
+  - systemctl status
+  - systemctl is-active
+  - systemctl list-units
+  - systemctl --failed
+  - journalctl
+  - dmesg
+  - ls
+  - stat
+  - tail
+  - head
+  - wc
+  - grep
+  - find
+  - nginx -t
+  - nginx -T
+  - apachectl -t
+  - php -v
+  - mysqladmin status
+  - docker ps
+  - docker stats --no-stream
+  - incus list
+  - virsh list
+  - curl -sI
+  - dig
+  - ping -c
+  - openssl x509
+
+# Flags that turn an allowlisted tool into a writer.
+read_forbidden_flags:
+  find: ["-delete", "-exec", "-execdir", "-ok", "-fprint", "-fprintf", "-fls"]
+  journalctl: ["--vacuum-size", "--vacuum-time", "--vacuum-files", "--rotate", "--flush"]
+  dmesg: ["-c", "-C", "--clear", "--read-clear"]
+
+# Need an approval token AND role admin.
+destructive_patterns:
+  - '\brm\s+-[a-zA-Z]*[rf]'
+  - '\b(reboot|shutdown|poweroff|halt)\b'
+  - '\bsystemctl\s+(stop|disable|mask|kill)\b'
+  - '\b(drop|truncate)\s+(table|database)\b'
+  - '\bvirsh\s+(destroy|undefine)\b'
+  - '\bincus\s+(delete|stop)\b'
+  - '\bdocker\s+(rm|rmi|system\s+prune)\b'
+  - '\biptables\s+-F\b'
+
+# Never, for anyone.
+deny_patterns:
+  - '\brm\s+-[a-zA-Z]*\s+/\s*$'
+  - '\brm\s+-[a-zA-Z]*r[a-zA-Z]*\s+/(\s|$|\*)'
+  - '\bmkfs(\.|\s)'
+  - '\bdd\s+.*of=/dev/'
+  - ':\(\)\s*\{'                     # fork bomb
+  - '\bchmod\s+-R\s+777\s+/'
+  - 'curl[^|]*\|\s*(ba)?sh'          # pipe-to-shell
+  - 'wget[^|]*\|\s*(ba)?sh'
+  - '\bpasswd\b'
+  - 'authorized_keys'
+  - '/etc/shadow'
+
+# Paths mcp-infra may write to (write_file). Everything else is refused.
+writable_paths:
+  - /etc/nginx/
+  - /etc/apache2/
+  - /etc/php/
+  - /etc/mysql/
+  - /var/www/
+  - /opt/
+  - /tmp/tosai/
+
+browser:
+  # Empty allowed_domains = any domain except blocked ones.
+  allowed_domains: []
+  blocked_domains:
+    - accounts.google.com
+    - login.microsoftonline.com
+  # The browser server refuses to type into these field types.
+  never_fill_types: [password]

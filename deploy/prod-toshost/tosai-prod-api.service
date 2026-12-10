@@ -1,0 +1,17 @@
+[Unit]
+Description=TosAI Cloud API on the dedicated loopback port
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/tosai-prod/container.conf
+UnsetEnvironment=SSH_AUTH_SOCK
+ExecStart=/bin/sh /opt/tosai/current/deploy/prod-toshost/api-container.sh
+ExecStop=/usr/bin/docker stop --time 5 tosai-prod-api
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=12
+
+[Install]
+WantedBy=multi-user.target

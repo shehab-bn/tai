@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+/data/
+.env
+web/node_modules/
+web/.next/
+web/tsconfig.tsbuildinfo
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+/apps/mac/.build/
+/apps/mac/dist/

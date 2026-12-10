@@ -1,0 +1,86 @@
+limit_req_zone $binary_remote_addr zone=tosai_prod_auth:1m rate=6r/m;
+limit_req_zone $binary_remote_addr zone=tosai_prod_share:1m rate=12r/m;
+
+server {
+    listen 80;
+    server_name tai.tos.llc;
+    if ($host != tai.tos.llc) { return 421; }
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/acme;
+        try_files $uri =404;
+    }
+    location / { return 308 https://tai.tos.llc$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    server_name tai.tos.llc;
+    if ($host != tai.tos.llc) { return 421; }
+
+    ssl_certificate /etc/letsencrypt/live/tai.tos.llc/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tai.tos.llc/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    root /opt/tosai/current/web;
+    index index.html;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host tai.tos.llc;
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Host tai.tos.llc;
+    proxy_set_header X-Forwarded-Port 443;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 120s;
+
+    location = /api/auth/login {
+        client_max_body_size 4k;
+        limit_req zone=tosai_prod_auth burst=5 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8090/auth/login;
+    }
+    location = /api/auth/device/login {
+        client_max_body_size 4k;
+        limit_req zone=tosai_prod_auth burst=5 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8090/auth/device/login;
+    }
+    location ^~ /api/auth/recovery {
+        client_max_body_size 4k;
+        limit_req zone=tosai_prod_auth burst=5 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8090/auth/recovery;
+    }
+    location = /api/public/chat-share {
+        client_max_body_size 256;
+        limit_req zone=tosai_prod_share burst=8 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8090/public/chat-share;
+    }
+    location ^~ /api/v1/ {
+        client_max_body_size 64k;
+        proxy_pass http://127.0.0.1:8090/v1/;
+    }
+    location ^~ /v1/ {
+        client_max_body_size 64k;
+        proxy_pass http://127.0.0.1:8090;
+    }
+    location /api/ {
+        client_max_body_size 51m;
+        proxy_pass http://127.0.0.1:8090/;
+    }
+    location = /share {
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
+        try_files /share.html =404;
+    }
+    location / {
+        try_files $uri $uri.html $uri/ =404;
+    }
+}

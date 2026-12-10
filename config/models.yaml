@@ -1,0 +1,56 @@
+# Model routing via LiteLLM. Each profile is tried in order; the next one is
+# used when a call fails (rate limit, outage, missing key).
+# Keys come from env (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY…).
+# For an OpenAI-compatible gateway set api_base + api_key_env.
+
+profiles:
+  # Local gpt-oss 20B straight from Ollama (supports tools) — no cloud traffic.
+  # Its habit of running edits unasked is contained by the approval gate.
+  default:
+    - model: ollama_chat/tos-pro-max
+      api_base: http://127.0.0.1:11434
+  # failover/fast = free cloud first (on 12-09 it was still answering from
+  # antigravity/*, which is supposed to be OFF the gateway), then local.
+  cloud:
+    - model: openai/failover/fast
+      api_base: http://127.0.0.1:8796/v1
+      api_key_env: FAILOVER_API_KEY
+    - model: ollama_chat/tos-pro-max
+      api_base: http://127.0.0.1:11434
+  claude:
+    - model: anthropic/claude-sonnet-5-5
+  smart:
+    - model: anthropic/claude-opus-5-5
+    - model: anthropic/claude-sonnet-5-5
+  local:
+    - model: ollama_chat/tos-pro-max
+      api_base: http://127.0.0.1:11434
+  # gateway example:
+  # gateway:
+  #   - model: openai/best-chat
+  #     api_base: http://127.0.0.1:20128/v1
+  #     api_key_env: GATEWAY_API_KEY
+
+# Cheap model used to summarise old turns when the context gets long.
+compaction_model: ollama_chat/tos-pro-max
+compaction_api_base: http://127.0.0.1:11434
+
+limits:
+  max_steps: 25            # tool round-trips per user message
+  max_context_tokens: 120000
+  compact_at_tokens: 90000 # summarise older turns past this
+  keep_recent_messages: 12
+  max_output_tokens: 4096
+
+
+# First-run managed catalog. Legacy staff profiles above are never imported.
+managed_seed:
+  provider:
+    kind: ollama
+    base_url: http://127.0.0.1:11434
+  route:
+    label: Private (local)
+    steps:
+      - provider: local
+        model: tos-pro-max
+        tools: true

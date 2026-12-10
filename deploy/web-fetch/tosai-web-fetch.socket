@@ -1,0 +1,16 @@
+[Unit]
+Description=TosAI local page fetch socket
+Requires=tosai-web-fetch-firewall.service
+After=tosai-web-fetch-firewall.service
+
+[Socket]
+ListenStream=/run/tosai-web-fetch/fetch.sock
+SocketMode=0660
+SocketUser=root
+SocketGroup=tosai-fetch-client
+Accept=yes
+MaxConnections=8
+Backlog=16
+
+[Install]
+WantedBy=sockets.target

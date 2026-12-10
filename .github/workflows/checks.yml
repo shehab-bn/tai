@@ -1,0 +1,56 @@
+name: Checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: oven-sh/setup-bun@v2
+      - run: python3 scripts/check-release-paths.py
+      - run: uv sync --locked
+      - run: uv run pytest -q
+        env:
+          UV_OFFLINE: '1'
+          UV_NO_SYNC: '1'
+          LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      - working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run lint --if-present
+          bun run typecheck
+          bun test
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          npm_config_update_notifier: 'false'
+  audits:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          uv export --locked --format requirements-txt --no-emit-project --output-file /tmp/tosai-requirements.txt
+          uvx pip-audit -r /tmp/tosai-requirements.txt
+      - working-directory: web
+        run: npm audit
